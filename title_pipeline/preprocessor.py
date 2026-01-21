@@ -20,7 +20,6 @@ def extract_features(text: str):
 
     anchors = [ent.text for ent in raw_doc.ents if ent.label_ in {"PERSON", "ORG", "GPE", "WORK_OF_ART"}]
     
-    # Meaningful Tokens for Bigrams
     meaningful_tokens = [
         t.lemma_.lower() for t in clean_doc 
         if t.pos_ in HIGH_VALUE_POS and not t.is_stop and re.search(r"[A-Za-z]", t.text)

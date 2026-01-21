@@ -1,0 +1,35 @@
+services:
+  # Redis Stack with Insight GUI
+  redis:
+    image: redis/redis-stack:latest
+    ports:
+      - "6379:6379"   # Redis database
+      - "8001:8001"   # RedisInsight GUI
+    volumes:
+      - redis_data:/data
+
+  # FastAPI Backend
+  backend:
+    build: .
+    command: uv run uvicorn main:app --host 0.0.0.0 --port 8000
+    ports:
+      - "8000:8000"
+    depends_on:
+      - redis
+    environment:
+      - REDIS_URL=redis://redis:6379
+      - OLLAMA_HOST=http://host.docker.internal:11434
+
+  # Streamlit Frontend
+  frontend:
+    build: .
+    command: uv run streamlit run app.py --server.port 8501 --server.address 0.0.0.0
+    ports:
+      - "8501:8501"
+    depends_on:
+      - backend
+    environment:
+      - BACKEND_URL=http://backend:8000
+
+volumes:
+  redis_data:

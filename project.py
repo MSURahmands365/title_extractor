@@ -19,8 +19,38 @@ def cleantextpreservewords(text: str) -> str:
     text = re.sub(r"<[^>]+>", " ", text)
     return " ".join(text.split())
 
-# --- 2. PRODUCTION INFRASTRUCTURE ---
-# Local Embedding model to handle human variations (Free/Local)
+import spacy
+
+nlp = spacy.load("en_core_web_sm")
+
+def extract_intent_signature(text: str):
+    doc = nlp(text)
+    action = ""
+    obj = ""
+    context_tags = []
+
+    for token in doc:
+        # 1. Extract Action (The Root Verb)
+        if token.dep_ == "ROOT":
+            action = token.lemma_.lower()
+        
+        # 2. Extract Object (Direct or Prepositional Object of the Action)
+        if token.dep_ in ("dobj", "pobj") and token.head.dep_ == "ROOT":
+            obj = token.lemma_.lower()
+
+        # 3. Extract Context (Named Entities like ORG or PRODUCT)
+        if token.ent_type_ in ("ORG", "PRODUCT", "GPE"):
+            context_tags.append(token.text.lower())
+
+    # Create a stable string key for the cache
+    # Format: action:object|context
+    signature = f"{action}:{obj}"
+    if context_tags:
+        signature += f"|{','.join(sorted(set(context_tags)))}"
+    
+    return signature
+
+
 embedding = HuggingFaceEmbeddings(model_name="all-MiniLM-L6-v2")
 
 # Ollama Fallback
